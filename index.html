@@ -258,7 +258,7 @@ const EQUIPO=["Kary","Gabi","Lucas","Ari","Tizi","Juli","Mica"];
 const COMP="Lo hizo uno de mis compañeros";
 const faltaMotivo=it=>!it?.motivo||(it.motivo===COMP&&!(it.comentario||"").trim());
 const campoComent=(x,it)=>it.motivo===COMP
-  ?`<label for="c_${x.id}">¿Quién la hizo? (obligatorio)</label><input type="text" id="c_${x.id}" data-coment="${x.id}" value="${esc(it.comentario||"")}" placeholder="Nombre del compañero">`
+  ?`<label for="c_${x.id}">¿Quién la hizo?</label><input type="text" id="c_${x.id}" data-coment="${x.id}" value="${esc(it.comentario||"")}" placeholder="Nombre del compañero">`
   :`<label for="c_${x.id}">Comentario (opcional)</label><input type="text" id="c_${x.id}" data-coment="${x.id}" value="${esc(it.comentario||"")}">`;
 const MOTIVOS=["Mucha gente / no hubo tiempo","Faltó mercadería o insumo","No sabía cómo hacerla","La dejé para el próximo turno (avisado)","Lo hizo uno de mis compañeros","Me olvidé","Otro"];
 const ICON_CHECK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -601,7 +601,7 @@ function calcSemana(){
     tot+=s.total;hech+=s.hechas.length;
     P[q]=P[q]||{turnos:0,tot:0,hech:0,obl:0,cerr:0};P[q].turnos++;P[q].tot+=s.total;P[q].hech+=s.hechas.length;P[q].obl+=s.oblNo.length;if(r.cerrado)P[q].cerr++;
     if(D[r.fecha]){D[r.fecha].tot+=s.total;D[r.fecha].hech+=s.hechas.length}
-    s.no.forEach(x=>{const i=r.items?.[x.id]||{};if(i.motivo)M[i.motivo]=(M[i.motivo]||0)+1;T[x.texto]=(T[x.texto]||0)+1});
+    s.no.forEach(x=>{const i=r.items?.[x.id]||{};const mk=i.motivo||"Sin motivo (no lo explicó)";M[mk]=(M[mk]||0)+1;T[x.texto]=(T[x.texto]||0)+1});
     s.oblNo.forEach(x=>{const i=r.items?.[x.id]||{};oblNo.push({fecha:r.fechaTxt||r.fecha,quien:q,texto:x.texto,motivo:i.motivo||"sin motivo",com:i.comentario||""})});
     const rp=tildesRapidos(r);if(rp)rapidos.push({fecha:r.fechaTxt||r.fecha,quien:q,turno:r.turnoNombre,n:rp});
     s.snap.filter(x=>x.campo&&/proveedor/i.test(x.campo)&&r.items?.[x.id]?.dato).forEach(x=>prov.push({fecha:r.fechaTxt||r.fecha,quien:q,dato:r.items[x.id].dato}));
@@ -822,7 +822,7 @@ $app.addEventListener("click",async e=>{
   else if(a==="stkOpen"){S.stkOpen=S.stkOpen===+b.dataset.v?null:+b.dataset.v;render()}
   else if(a==="stkOpenT"){S.stkOpenT=S.stkOpenT===b.dataset.v?null:b.dataset.v;render()}
   else if(a==="opt"){const it=item(id);it.dato=b.dataset.v;saveReg();render()}
-  else if(a==="cierre"){S.view="cierre";S.cierreErr=false;render();window.scrollTo(0,0)}
+  else if(a==="cierre"){S.reg.cerrado=true;S.reg.cerradoHora=horaAhora();saveReg();S.view="resumen";render();window.scrollTo(0,0)}
   else if(a==="cerrar"){
     const t=turno(S.turnoId);const no=(t.tareas||[]).filter(x=>!S.reg.items[x.id]?.hecho);
     if((t.tareas||[]).some(x=>x.obligatoria&&x.campo&&S.reg.items[x.id]?.hecho&&!(S.reg.items[x.id]?.dato||"").trim())){S.cierreErr=true;S.view="cierre";render();toast("Falta completar el dato de una tarea obligatoria.");return}
