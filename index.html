@@ -348,7 +348,7 @@ function resumenTexto(){
   const pHechos=(S.pend||[]).filter(p=>p.hecho);
   if(hechas.length){s+=`\n\n✔️ *Hechas*`;hechas.forEach(x=>{const it=S.reg.items[x.id]||{};s+=`\n• ${x.texto}${it.hora?` (${it.hora})`:""}`})}
   const noRest=no.filter(x=>!x.obligatoria);
-  if(noRest.length){s+=`\n\n❌ *No hechas*`;noRest.forEach(x=>{const it=S.reg.items[x.id]||{};s+=`\n• ${x.texto} → ${it.motivo||"sin motivo"}${it.comentario?` (${it.comentario})`:""}`})}
+  if(noRest.length){s+=`\n\n❌ *No hechas*`;noRest.forEach(x=>{const it=S.reg.items[x.id]||{};s+=`\n• ${x.texto} → ${it.motivo||"sin motivo"}${it.comentario?` (${it.comentario})`:""}${it.terminadaPor?` · la terminó ${it.terminadaPor}`:""}`})}
   if(pHechos.length){s+=`\n\n🔁 *Pendientes de otros turnos que hice*`;pHechos.forEach(p=>{s+=`\n• ${p.texto} (dejada por ${p.de_quien})${p.hecho_hora?` (${p.hecho_hora})`:""}`})}
   if((S.reg.notas||"").trim())s+=`\n\n📝 *Notas*\n${S.reg.notas.trim()}`;
   const datos=tareas.filter(x=>x.campo&&S.reg.items[x.id]?.dato);
@@ -403,7 +403,7 @@ function vLista(){
         <button class="cb" data-act="tic" data-id="${x.id}" aria-pressed="${!!it.hecho}" aria-label="Marcar hecha" ${ro?"disabled":""}>${ICON_CHECK}</button>
         <div class="txt"><span class="tt">${esc(x.texto)}</span>
           ${x.link==="pedidos"?`<a class="applink" href="${PEDIDOS_URL}" target="_blank" rel="noopener">Abrir app de pedidos ↗</a>`:""}
-          ${(x.foto||it.hora||x.obligatoria||x.unica)?`<div class="meta">${x.obligatoria?`<span class="chip must">Obligatoria</span>`:""}${x.unica?`<span class="chip once">Solo una vez</span>`:""}${x.foto?`<span class="chip">${ICON_CAM} Foto al grupo</span>`:""}${it.hora?`<span class="hora">Hecha ${it.hora}${it.hechoPor?` por ${esc(it.hechoPor)} (turno siguiente)`:""}</span>`:""}</div>`:""}
+          ${(x.foto||it.hora||x.obligatoria||x.unica||it.terminadaPor)?`<div class="meta">${x.obligatoria?`<span class="chip must">Obligatoria</span>`:""}${x.unica?`<span class="chip once">Solo una vez</span>`:""}${x.foto?`<span class="chip">${ICON_CAM} Foto al grupo</span>`:""}${it.hora?`<span class="hora">Hecha ${it.hora}</span>`:""}${!it.hecho&&it.terminadaPor?`<span class="chip once">La terminó ${esc(it.terminadaPor)} en el turno siguiente${it.terminadaHora?` (${esc(it.terminadaHora)})`:""}</span>`:""}</div>`:""}
           ${ro&&!it.hecho&&it.motivo?`<span class="err">No se hizo: ${esc(it.motivo)}${it.comentario?` (${esc(it.comentario)})`:""}</span>`:""}
           ${!ro&&!it.hecho?((it.motivo||S.motOpen.has(x.id))?`<div class="nohice">
               <div class="field"><label for="m_${x.id}">¿Por qué no se pudo hacer?</label>
@@ -548,7 +548,7 @@ function vAdminHist(){
       <div class="top"><strong>${esc(r.persona)} · ${esc(r.turnoNombre)}</strong><span class="muted small">${esc(r.fechaTxt||r.fecha)}</span></div>
       <div class="row"><span class="chip ${pct===1?"ok":pct>=.7?"":"warn"}">${r.hechas||0}/${r.total||0} hechas</span><span class="chip ${r.cerrado?"ok":"warn"}">${r.cerrado?"Cerrado "+esc(r.cerradoHora):"Sin cerrar"}</span>${r.archivada?`<span class="chip">Lista vaciada ${esc(r.archivadaHora||"")}${r.archivadaPor==="admin"?" (admin)":""}</span>`:""}${statsReg(r).oblNo.length?`<span class="chip must">${statsReg(r).oblNo.length} obligatoria${statsReg(r).oblNo.length>1?"s":""} sin hacer</span>`:""}${tildesRapidos(r)?`<span class="chip warn">Tildes de golpe</span>`:""}</div>
       ${open?`<div class="det">${horas.length?`<span class="muted">Tildes entre ${horas.sort()[0]} y ${horas.sort().slice(-1)[0]}</span>`:""}
-        ${no.length?no.map(x=>{const i=r.items?.[x.id]||{};return `<span>❌ ${esc(x.texto)} → <b>${esc(i.motivo||"sin motivo")}</b>${i.comentario?` (${esc(i.comentario)})`:""}</span>`}).join(""):"<span>Todas hechas.</span>"}
+        ${no.length?no.map(x=>{const i=r.items?.[x.id]||{};return `<span>❌ ${esc(x.texto)} → <b>${esc(i.motivo||"sin motivo")}</b>${i.comentario?` (${esc(i.comentario)})`:""}${i.terminadaPor?` · la terminó ${esc(i.terminadaPor)}`:""}</span>`}).join(""):"<span>Todas hechas.</span>"}${(r.pendHechos||[]).map(p=>`<span>🔁 Hizo un pendiente de ${esc(p.de_quien)}: ${esc(p.texto)}${p.hora?` (${esc(p.hora)})`:""}</span>`).join("")}
         ${snap.filter(x=>x.campo&&r.items?.[x.id]?.dato).map(x=>`<span>📋 ${esc(x.campo)}: ${esc(r.items[x.id].dato)}</span>`).join("")}
         ${(r.notas||"").trim()?`<span style="white-space:pre-wrap">📝 ${esc(r.notas.trim())}</span>`:""}</div>`:""}
     </button>`}).join("")}</section>`;
@@ -576,8 +576,9 @@ function tildesRapidos(r){
 /* ---------- estadísticas de un registro ---------- */
 function statsReg(r){
   const cur=turno(r.turnoId)?.tareas||[];const snap=(r.tareasSnapshot||[]).map(x=>x.obligatoria===undefined?{...x,obligatoria:!!cur.find(c=>c.id===x.id)?.obligatoria}:x);const it=r.items||{};
-  const hechas=snap.filter(x=>it[x.id]?.hecho);const no=snap.filter(x=>!it[x.id]?.hecho);
-  return {snap,hechas,no,oblNo:no.filter(x=>x.obligatoria),total:snap.length};
+  const ph=(r.pendHechos||[]).map(p=>({id:"pend:"+p.id,texto:p.texto+" (pendiente de "+p.de_quien+")",bloque:"Pendientes"}));
+  const hechas=snap.filter(x=>it[x.id]?.hecho).concat(ph);const no=snap.filter(x=>!it[x.id]?.hecho);
+  return {snap,hechas,no,oblNo:no.filter(x=>x.obligatoria),total:snap.length+ph.length,pend:ph};
 }
 
 /* ---------- resumen semanal ---------- */
@@ -816,7 +817,9 @@ $app.addEventListener("click",async e=>{
       }).catch(()=>toast("No se pudo guardar. Revisá la conexión."))}it.hecho=!it.hecho;it.hora=it.hecho?horaAhora():"";if(it.hecho){it.motivo="";it.comentario=""}saveReg();if(eraPend)syncPendiente(id);render()}
   else if(a==="ptic"){const p=(S.pend||[]).find(x=>x.id===id);if(!p)return;const t=turno(S.reg.turnoId);const nuevo=!p.hecho;const hora=horaAhora();
     try{await rpc("completar_pendiente",{p_id:id,p_hecho:nuevo,p_quien:S.reg.persona||t?.persona||"",p_hora:hora,p_fecha:S.reg.fecha});
-      p.hecho=nuevo;p.hecho_hora=nuevo?hora:null;p.hecho_por=nuevo?(S.reg.persona||t?.persona):null;render();if(nuevo)toast("Listo. Queda marcada también en el turno de "+p.de_quien)}
+      p.hecho=nuevo;p.hecho_hora=nuevo?hora:null;p.hecho_por=nuevo?(S.reg.persona||t?.persona):null;
+      S.reg.pendHechos=(S.reg.pendHechos||[]).filter(z=>z.id!==id);if(nuevo)S.reg.pendHechos.push({id,texto:p.texto,de_quien:p.de_quien,hora});saveReg();
+      render();if(nuevo)toast("Listo. Cuenta como hecha en tu turno")}
     catch(e){toast("No se pudo guardar. Revisá la conexión.")}}
   else if(a==="stkDias"){S.stkDias=+b.dataset.v;S.stkOpen=null;cargarStock()}
   else if(a==="stkOpen"){S.stkOpen=S.stkOpen===+b.dataset.v?null:+b.dataset.v;render()}
