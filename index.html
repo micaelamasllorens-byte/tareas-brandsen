@@ -326,7 +326,7 @@ async function abrirTurno(id,readonly){
   const t=turno(id);if(!t)return;
   S.turnoId=id;S.readonly=false;S.cierreErr=false;S.quienOtro=false;S.resetOk=false;
   const d=diaOp(0);const key=fechaKey(d)+"_"+id;
-  S.reg={id:key,fecha:fechaKey(d),fechaTxt:fechaCorta(d),turnoId:id,turnoNombre:t.nombre,persona:t.persona,formato:t.formato,items:{},cerrado:false,cerradoHora:""};
+  S.reg={id:key,fecha:fechaKey(d),fechaTxt:fechaCorta(d),turnoId:id,turnoNombre:t.nombre,persona:reempDe(fechaKey(d),id)||t.persona,formato:t.formato,items:{},cerrado:false,cerradoHora:""};
   S.regExiste=false;S.pend=[];S.view="lista";render();window.scrollTo(0,0);cargarPendientes(id);
   if(!S.db)return;
   try{const rows=await api("registros?select=data&id=eq."+encodeURIComponent(key));
@@ -359,6 +359,13 @@ function resumenTexto(){
 }
 
 /* ---------- vistas ---------- */
+/* reemplazos agendados por fecha */
+function proxFecha(dia){const d=diaOp(0);d.setDate(d.getDate()+((dia-d.getDay()+7)%7));return d}
+const reempDe=(fecha,turnoId)=>(S.reemp||{})[fecha+"_"+turnoId];
+async function cargarReemplazos(){
+  try{const hoy=fechaKey(diaOp(0));const rows=await api("reemplazos?select=fecha,turno_id,persona&fecha=gte."+hoy);
+    S.reemp={};(rows||[]).forEach(r=>{S.reemp[r.fecha+"_"+r.turno_id]=r.persona});if(S.view==="home")render()}catch(e){}
+}
 function ultimaFecha(dia){const d=diaOp(0);const diff=(d.getDay()-dia+7)%7;d.setDate(d.getDate()-diff);return d}
 function vHome(){
   const hoy=diaOp(0);const sel=S.diaSel??hoy.getDay();const esHoy=sel===hoy.getDay();
@@ -367,7 +374,7 @@ function vHome(){
   const card=(t,ro)=>{const n=(t.tareas||[]).length;
     return `<button class="tcard" data-act="${ro?"ver":"abrir"}" data-id="${t.id}">
       <span class="chip f-${t.formato}">${FORMATOS[t.formato]}</span>
-      <span class="who">${esc(t.persona)}</span>
+      ${(()=>{const f=proxFecha(t.dia);const r=reempDe(fechaKey(f),t.id);return r?`<span class="who">${esc(r)}</span><span class="chip warn">Reemplaza a ${esc(t.persona)} · ${f.getDate()}/${f.getMonth()+1}</span>`:`<span class="who">${esc(t.persona)}</span>`})()}
       <span class="hrs">${esc(t.nombre)} · ${esc(t.horario)}</span>
       <span class="state">${n?n+" tareas":"Sin tareas cargadas"}${ro?" · ver":""}</span></button>`};
   const ts=turnosDelDia(sel);
@@ -929,7 +936,7 @@ async function cargarTurnos(primera){
   catch(e){S.loaded=true;if(primera){S.loadNote="No se pudo cargar la lista de turnos. Revisá la conexión a internet.";render()}}
   if(timer)clearTimeout(timer);cargando=false;
 }
-cargarTurnos(true);
+cargarTurnos(true);cargarReemplazos();
 setInterval(()=>{if(document.visibilityState==="visible")cargarTurnos(false)},120000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")cargarTurnos(false)});
 </script>
